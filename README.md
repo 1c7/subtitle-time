@@ -1,57 +1,63 @@
-# subtitle-time 
-[English Readme](./README-en.md)   
+# subtitle-time
 
-专门处理字幕时间，可以处理 SRT, VTT 和 ASS 的时间.    
+[中文文档](./README-zh.md)
 
-## 安装
+A lightweight, zero-dependency JavaScript/TypeScript library for parsing and converting subtitle timestamps between **SRT**, **VTT**, **ASS**, **seconds**, and **milliseconds**.
+
+[![npm version](https://img.shields.io/npm/v/subtitle-time.svg)](https://www.npmjs.com/package/subtitle-time)
+[![npm downloads](https://img.shields.io/npm/dw/subtitle-time.svg)](https://www.npmjs.com/package/subtitle-time)
+[![CI](https://github.com/1c7/subtitle-time/actions/workflows/ci.yml/badge.svg)](https://github.com/1c7/subtitle-time/actions/workflows/ci.yml)
+[![license](https://img.shields.io/npm/l/subtitle-time.svg)](https://github.com/1c7/subtitle-time)
+
+## Install
+
 ```bash
-npm i subtitle-time
+npm install subtitle-time
 ```
 
-## 引入
-```javascript
-const { SubtitleTime } = require('subtitle-time')
+## Usage
+
+```js
+const { SubtitleTime } = require("subtitle-time");
+
+// Seconds -> SRT / VTT / ASS
+new SubtitleTime(61, "second").to("srt"); // '00:01:01,000'
+new SubtitleTime(61, "second").to("vtt"); // '00:01:01.000'
+new SubtitleTime(61, "second").to("ass"); // '0:01:01.00'
+
+// ASS -> seconds / milliseconds
+new SubtitleTime("0:01:15.50", "ass").to("second"); // 75.5
+new SubtitleTime("0:01:15.50", "ass").to("ms"); // 75500
+
+// SRT -> VTT
+new SubtitleTime("00:01:01,000", "srt").to("vtt"); // '00:01:01.000'
+
+// Short VTT (MM:SS.mmm) -> SRT
+new SubtitleTime("00:04.005", "vtt").to("srt"); // '00:00:04,005'
+
+// Compare two timestamps
+const t1 = new SubtitleTime("0:02:00.99", "ass");
+const t2 = new SubtitleTime("0:02:02.99", "ass");
+t1.diffInSecond(t2); // -2
+t1.isEarlier(t2); // true
+t2.isLater(t1); // true
+t1.isEqual(t2); // false
 ```
 
-## 使用例子
+Supported format strings: `'srt'`, `'vtt'`, `'ass'`, `'second'` / `'s'`, `'millisecond'` / `'ms'`.
 
-### 秒 -> SRT
-```javascript
-let t = new SubtitleTime(61, 'second');
-t.to('srt'); // '00:01:01,000'
-```
+TypeScript types (`index.d.ts`) are included.
 
-### ASS -> 秒
-```javascript
-let t = new SubtitleTime('0:01:15.50', 'ass');
-t.to('second'); // 75.50
-```
+## Test
 
-### 秒 -> VTT
-```javascript
-let t = new SubtitleTime(61, 'second');
-t.to('vtt'); // '00:01:01.000'
-```
-
-### 秒 -> ASS
-```javascript
-let t = new SubtitleTime(61, 'second');
-t.to('ass'); // '0:01:01.00'
-```
-
-### SRT -> VTT
-```javascript
-let t = new SubtitleTime('00:01:01,000', 'srt');
-t.to('vtt'); // '00:01:01.000'
-```
-
-### 测试
 ```bash
 npm test
 ```
 
-## 这个库为什么存在?  
-1. 我需要转换字幕的时间格式，比如把 `5` (秒)转成 SRT `00:00:05,000`
-2. dayjs, moment.js 等其他 JS 时间库用不了
-3. npm 上没有解决这个问题的工具
+## Changelog
 
+See [CHANGELOG.md](./CHANGELOG.md).
+
+## License
+
+MIT

@@ -1,228 +1,132 @@
-// npm test
-// to run this file
-// before publishing new version, all these test should passed
+const { describe, it } = require("node:test");
+const assert = require("node:assert/strict");
+const { SubtitleTime } = require("../index.js");
 
-const test = require('ava');
-const {
-  SubtitleTime
-} = require('../index.js')
+describe("ASS format", () => {
+  it("parses ASS and outputs the same format", () => {
+    const t = new SubtitleTime("0:01:15.50", "ass");
+    assert.equal(t.to("ass"), "0:01:15.50");
+  });
 
-// input:  '0:01:15.50'
-// output: '0:01:15.50'
-test('parse ASS format, output is the same', t => {
-  var subtitle_time = new SubtitleTime('0:01:15.50', 'ass');
-  var time = subtitle_time.to('ass');
-  if (time == '0:01:15.50') {
-    t.pass();
-  } else {
-    console.log(time);
-    console.log(JSON.stringify(subtitle_time));
-  }
+  it("parses ASS with leading zero centiseconds", () => {
+    const t = new SubtitleTime("0:00:08.05", "ass");
+    assert.equal(t.to("ms"), 8050);
+    assert.equal(t.to("ass"), "0:00:08.05");
+    assert.equal(t.to("srt"), "00:00:08,050");
+  });
+
+  it("parses ASS and outputs seconds", () => {
+    const t = new SubtitleTime("0:01:15.50", "ass");
+    assert.equal(t.to("second"), 75.5);
+  });
+
+  it("parses ASS and outputs milliseconds", () => {
+    assert.equal(new SubtitleTime("0:01:15.50", "ass").to("millisecond"), 75500);
+    assert.equal(new SubtitleTime("0:02:00.99", "ass").to("millisecond"), 120990);
+  });
 });
 
-// input:  '0:01:15.50'
-// output: 75.50
-test('parse ASS format, output in seconds', t => {
-  var subtitle_time = new SubtitleTime('0:01:15.50', 'ass');
-  // 1 minute, 15 second, 50 millisecond
-  var time = subtitle_time.to('second');
-  // should equal 75.50
-  if (time === 75.50) {
-    t.pass();
-  } else {
-    console.log(time);
-  }
+describe("SRT format", () => {
+  it("parses SRT and outputs the same format", () => {
+    const t = new SubtitleTime("00:01:15,504", "srt");
+    assert.equal(t.to("srt"), "00:01:15,504");
+  });
+
+  it("preserves leading zeros in milliseconds", () => {
+    assert.equal(new SubtitleTime("00:00:05,005", "srt").to("srt"), "00:00:05,005");
+    assert.equal(new SubtitleTime("00:00:05,050", "srt").to("vtt"), "00:00:05.050");
+    assert.equal(new SubtitleTime("00:00:05,050", "srt").to("ass"), "0:00:05.05");
+  });
+
+  it("converts SRT to VTT and ASS", () => {
+    const t = new SubtitleTime("00:01:01,000", "srt");
+    assert.equal(t.to("vtt"), "00:01:01.000");
+    assert.equal(t.to("ass"), "0:01:01.00");
+  });
 });
 
-// input:  '0:01:15.50'
-// output: 75500
-test('parse ASS format, output in millisecond', t => {
-  var subtitle_time = new SubtitleTime('0:01:15.50', 'ass');
-  // 1 minute, 15 second, 50 millisecond
-  var time = subtitle_time.to('millisecond');
-  // should equal 75500
-  if (time === 75500) {
-    t.pass();
-  } else {
-    console.log(time);
-  }
+describe("VTT format", () => {
+  it("parses HH:MM:SS.mmm format", () => {
+    const t = new SubtitleTime("00:00:02.300", "vtt");
+    assert.equal(t.to("ms"), 2300);
+    assert.equal(t.to("vtt"), "00:00:02.300");
+  });
+
+  it("parses short MM:SS.mmm format", () => {
+    const t = new SubtitleTime("00:04.005", "vtt");
+    assert.equal(t.to("ms"), 4005);
+    assert.equal(t.to("srt"), "00:00:04,005");
+    assert.equal(t.to("vtt"), "00:00:04.005");
+  });
 });
 
-// input:  '0:02:00.99'
-// output: 120990
-test('parse ASS format, output in millisecond 2', t => {
-  var subtitle_time = new SubtitleTime('0:02:00.99', 'ass');
-  var time = subtitle_time.to('millisecond');
-  if (time === 120990) {
-    t.pass();
-  } else {
-    console.log(time);
-  }
+describe("Seconds and milliseconds", () => {
+  it("converts integer and string seconds to SRT", () => {
+    assert.equal(new SubtitleTime(30, "second").to("srt"), "00:00:30,000");
+    assert.equal(new SubtitleTime("30", "second").to("srt"), "00:00:30,000");
+    assert.equal(new SubtitleTime(61, "second").to("srt"), "00:01:01,000");
+    assert.equal(new SubtitleTime(3601, "second").to("srt"), "01:00:01,000");
+  });
+
+  it("converts fractional seconds accurately", () => {
+    assert.equal(new SubtitleTime(125.1, "second").to("srt"), "00:02:05,100");
+    assert.equal(new SubtitleTime(125.1, "second").to("vtt"), "00:02:05.100");
+    assert.equal(new SubtitleTime(125.12, "second").to("srt"), "00:02:05,120");
+    assert.equal(new SubtitleTime(125.107, "second").to("srt"), "00:02:05,107");
+    assert.equal(new SubtitleTime(1.05, "second").to("srt"), "00:00:01,050");
+    assert.equal(new SubtitleTime(1.005, "second").to("srt"), "00:00:01,005");
+    assert.equal(new SubtitleTime(0.423509, "second").to("second"), 0.423);
+  });
+
+  it("converts seconds to VTT and ASS", () => {
+    assert.equal(new SubtitleTime(61, "second").to("vtt"), "00:01:01.000");
+    assert.equal(new SubtitleTime(61, "second").to("ass"), "0:01:01.00");
+  });
+
+  it("converts milliseconds to SRT and VTT with leading zeros", () => {
+    assert.equal(new SubtitleTime("2200", "ms").to("srt"), "00:00:02,200");
+    assert.equal(new SubtitleTime("2300", "ms").to("vtt"), "00:00:02.300");
+    assert.equal(new SubtitleTime("3600000", "ms").to("srt"), "01:00:00,000");
+    assert.equal(new SubtitleTime("3600200", "ms").to("srt"), "01:00:00,200");
+    assert.equal(new SubtitleTime(5, "ms").to("srt"), "00:00:00,005");
+    assert.equal(new SubtitleTime(50, "ms").to("vtt"), "00:00:00.050");
+    assert.equal(new SubtitleTime(50, "ms").to("ass"), "0:00:00.05");
+  });
 });
 
+describe("Comparisons and diff", () => {
+  it("calculates diffInSecond without floating-point drift", () => {
+    const t1 = new SubtitleTime("0:02:00.99", "ass");
+    const t2 = new SubtitleTime("0:02:02.99", "ass");
+    assert.equal(t1.diffInSecond(t2), -2);
+    assert.equal(t2.diffInSecond(t1), 2);
+  });
 
-test('parse ASS format, calculate diff', t => {
-  var t1 = new SubtitleTime('0:02:00.99', 'ass');
-  var t2 = new SubtitleTime('0:02:02.99', 'ass');
-  var time = t1.diffInSecond(t2);
-  if (time === -2) {
-    t.pass();
-  } else {
-    console.log(time);
-  }
+  it("checks isEqual across formats", () => {
+    const t1 = new SubtitleTime("2300", "ms");
+    const t2 = new SubtitleTime("00:00:02.300", "vtt");
+    const t3 = new SubtitleTime("0:02:01.01", "ass");
+    assert.equal(t1.isEqual(t2), true);
+    assert.equal(t1.isEqual(t3), false);
+  });
+
+  it("checks isEarlier and isLater strictly (equal returns false)", () => {
+    const t1 = new SubtitleTime("0:02:00.99", "ass");
+    const t2 = new SubtitleTime("0:02:01.01", "ass");
+    const t3 = new SubtitleTime("0:02:00.99", "ass");
+    assert.equal(t1.isEarlier(t2), true);
+    assert.equal(t2.isEarlier(t1), false);
+    assert.equal(t1.isEarlier(t3), false);
+    assert.equal(t2.isLater(t1), true);
+    assert.equal(t1.isLater(t2), false);
+    assert.equal(t1.isLater(t3), false);
+  });
 });
 
-test('parse ASS format, calculate diff 2', t => {
-  var t1 = new SubtitleTime('0:02:00.99', 'ass');
-  var t2 = new SubtitleTime('0:02:02.99', 'ass');
-  var time = t2.diffInSecond(t1);
-  if (time === 2) {
-    t.pass();
-  } else {
-    console.log(time);
-  }
-});
-
-test('isEqual', t => {
-  var t1 = new SubtitleTime('0:02:00.99', 'ass');
-  var t2 = new SubtitleTime('0:02:00.99', 'ass');
-  var result = t2.isEqual(t1);
-  t.true(result)
-});
-
-test('isEqual false', t => {
-  var t1 = new SubtitleTime('0:02:00.99', 'ass');
-  var t2 = new SubtitleTime('0:02:01.01', 'ass');
-  var result = t2.isEqual(t1);
-  t.false(result)
-});
-
-test('isEarlier', t => {
-  var t1 = new SubtitleTime('0:02:00.99', 'ass');
-  var t2 = new SubtitleTime('0:02:01.01', 'ass');
-  var result = t1.isEarlier(t2);
-  t.true(result)
-});
-
-test('isEarlier false', t => {
-  var t1 = new SubtitleTime('0:04:00.99', 'ass');
-  var t2 = new SubtitleTime('0:02:01.01', 'ass');
-  var result = t1.isEarlier(t2);
-  t.false(result)
-});
-
-test('parse SRT format, output is the same', t => {
-  let time = new SubtitleTime('00:01:15,504', 'srt');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:01:15,504');
-});
-
-test('parse second format, output SRT', t => {
-  let time = new SubtitleTime(30, 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:00:30,000');
-});
-
-test('parse second format, output SRT 2', t => {
-  let time = new SubtitleTime('30', 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:00:30,000');
-});
-
-test('parse second format, output SRT 3', t => {
-  let time = new SubtitleTime(61, 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:01:01,000');
-});
-
-test('parse second format, output SRT 4', t => {
-  let time = new SubtitleTime(3601, 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '01:00:01,000');
-});
-
-test('parse second format, output SRT 5', t => {
-  let time = new SubtitleTime(125.1, 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:02:05,100');
-});
-
-test('parse second format, output SRT 6', t => {
-  let time = new SubtitleTime(125.100, 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:02:05,100');
-});
-
-test('parse second format, output SRT 7', t => {
-  let time = new SubtitleTime(125.120, 'second');
-  var srt_format = time.to('srt');
-  t.assert(srt_format == '00:02:05,120');
-});
-
-test('parse second format, output SRT 8', t => {
-  let time = new SubtitleTime(125.107, 'second');
-  t.assert(time.to('srt') == '00:02:05,107');
-});
-
-test('parse second format, output second', t => {
-  let time = new SubtitleTime(0.423509, 'second');
-  t.assert(time.to('second') == 0.423);
-});
-
-test('second -> vtt', t => {
-  let time = new SubtitleTime(61, 'second');
-  t.assert(time.to('vtt') == '00:01:01.000');
-});
-
-test('second -> ass', t => {
-  let time = new SubtitleTime(61, 'second');
-  t.assert(time.to('ass') == '0:01:01.00');
-});
-
-test('SRT -> VTT', t => {
-  let time = new SubtitleTime('00:01:01,000', 'srt');
-  t.assert(time.to('vtt') == '00:01:01.000');
-});
-
-test('SRT -> ASS', t => {
-  let time = new SubtitleTime('00:01:01,000', 'srt');
-  t.assert(time.to('ass') == '0:01:01.00');
-});
-
-// 输入: 2200 (毫秒)
-// 输出: 00:00:02,200 (SRT 时间)
-test('把毫秒转成 srt 时间', t => {
-  var subtitle_time = new SubtitleTime('2200', 'ms');
-  var time = subtitle_time.to('srt');
-  t.assert(time == '00:00:02,200');
-});
-
-test('把毫秒转成 vtt 时间', t => {
-  var subtitle_time = new SubtitleTime('2300', 'ms');
-  var time = subtitle_time.to('vtt');
-  t.assert(time == '00:00:02.300');
-});
-
-test('把毫秒转成 srt 时间 - 情况2', t => {
-  var subtitle_time = new SubtitleTime('3600000', 'ms');
-  var time = subtitle_time.to('srt');
-  t.assert(time == '01:00:00,000');
-});
-
-test('把毫秒转成 srt 时间 - 情况3', t => {
-  var subtitle_time = new SubtitleTime('3600200', 'ms');
-  var time = subtitle_time.to('srt');
-  t.assert(time == '01:00:00,200');
-});
-
-test('把 vtt 时间转成 毫秒', t => {
-  var subtitle_time = new SubtitleTime('00:00:02.300', 'vtt');
-  var time = subtitle_time.to('ms');
-  t.assert(time == '2300');
-});
-
-test('对比2个时间', t => {
-  var time_2 = new SubtitleTime('2300', 'ms');
-  var time_3 = new SubtitleTime('00:00:02.300', 'vtt');
-  t.assert(time_2.isEqual(time_3));
+describe("Validation", () => {
+  it("throws on unsupported input or output format", () => {
+    assert.throws(() => new SubtitleTime("00:00:01,000", "xyz"));
+    const t = new SubtitleTime("00:00:01,000", "srt");
+    assert.throws(() => t.to("xyz"));
+  });
 });

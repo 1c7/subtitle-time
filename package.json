@@ -1,11 +1,11 @@
 {
   "name": "subtitle-time",
-  "version": "1.0.6",
-  "description": "parse time in SRT, VTT, ASS. to and from second, milliscond",
+  "version": "1.1.0",
+  "description": "Parse and convert subtitle timestamps between SRT, VTT, ASS, seconds, and milliseconds",
   "homepage": "https://github.com/1c7/subtitle-time",
   "repository": {
     "type": "git",
-    "url": "https://github.com/1c7/subtitle-time.git"
+    "url": "git+https://github.com/1c7/subtitle-time.git"
   },
   "keywords": [
     "subtitle",
@@ -20,15 +20,17 @@
     "millisecond"
   ],
   "main": "index.js",
+  "types": "index.d.ts",
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
   "engines": {
-    "node": "*"
+    "node": ">=18"
   },
   "scripts": {
-    "test": "ava ./test/index.js"
+    "test": "node --test test/index.js"
   },
   "author": "Cheng Zheng (chengzheng.apply@gmail.com)",
-  "license": "MIT",
-  "devDependencies": {
-    "ava": "^3.3.0"
-  }
+  "license": "MIT"
 }
